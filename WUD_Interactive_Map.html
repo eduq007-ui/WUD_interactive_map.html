@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WUD Education Initiative — Survey GEO Location</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', sans-serif;
+  background: #fff;
+  color: #222;
+  min-height: 100vh;
+}
+
+/* ── HEADER ── */
+header {
+  padding: 22px 28px 0;
+}
+.header-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: #00B4C8;
+  margin-bottom: 14px;
+  letter-spacing: -0.01em;
+}
+
+/* ── COUNTRY LEGEND ── */
+#country-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  padding: 0 28px 12px;
+}
+.cleg-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #444;
+  cursor: default;
+}
+.cleg-dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ── MAP ── */
+#map-wrap {
+  position: relative;
+  width: 100%;
+  background: #fff;
+}
+#map-svg { width: 100%; display: block; }
+.land { fill: #E8E8E8; stroke: #fff; stroke-width: 0.6; }
+.dot { cursor: pointer; transition: r 0.12s; }
+
+/* ── TOOLTIP ── */
+#tooltip {
+  position: fixed;
+  pointer-events: none;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 11px 14px;
+  max-width: 260px;
+  font-size: 12px;
+  line-height: 1.5;
+  z-index: 100;
+  display: none;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.12);
+}
+.tt-country { font-size: 13px; font-weight: 600; color: #111; margin-bottom: 3px; }
+.tt-role { font-size: 11px; color: #888; margin-bottom: 7px; }
+.tt-theme-pill {
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 20px;
+  display: inline-block;
+  margin-bottom: 8px;
+}
+.tt-quote {
+  font-size: 12px;
+  color: #444;
+  font-style: italic;
+  line-height: 1.6;
+  border-left: 2px solid #ddd;
+  padding-left: 8px;
+}
+
+/* ── MAIN ── */
+main {
+  padding: 0 28px 40px;
+}
+
+/* ── FILTER ROW ── */
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.filter-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: #aaa;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.filter-btn {
+  font-size: 12px;
+  padding: 5px 13px;
+  border-radius: 20px;
+  border: 1px solid #ddd;
+  background: #fff;
+  color: #555;
+  cursor: pointer;
+  transition: all 0.14s;
+  font-family: 'Inter', sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.filter-btn:hover { background: #f5f5f5; border-color: #bbb; color: #222; }
+.filter-btn.active { background: #222; color: #fff; border-color: #222; }
+.fbdot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── THEME SECTION ── */
+.themes-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.themes-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #333;
+  letter-spacing: -0.01em;
+}
+.themes-hint {
+  font-size: 11px;
+  color: #aaa;
+}
+
+/* ── THEME TABS ── */
+#theme-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.ttab {
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1.5px solid transparent;
+  background: #f5f5f5;
+  color: #555;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: 'Inter', sans-serif;
+  white-space: nowrap;
+}
+.ttab:hover { background: #ebebeb; color: #222; }
+.ttab.active {
+  background: #fff;
+  color: var(--tc);
+  border-color: var(--tc);
+}
+
+/* ── QUOTE PANEL ── */
+#quote-panel {
+  background: #fafafa;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  overflow: hidden;
+  min-height: 60px;
+}
+#quote-idle {
+  padding: 18px 22px;
+  font-size: 13px;
+  color: #aaa;
+  font-style: italic;
+}
+#quote-content { display: none; padding: 18px 22px; }
+.qc-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.qc-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.quotes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 10px;
+}
+.qblock {
+  border-left: 3px solid;
+  padding: 9px 12px;
+  background: #fff;
+  border-radius: 0 7px 7px 0;
+  border-top: 1px solid #eee;
+  border-right: 1px solid #eee;
+  border-bottom: 1px solid #eee;
+}
+.qblock-text {
+  font-size: 12.5px;
+  font-style: italic;
+  color: #333;
+  line-height: 1.65;
+  margin-bottom: 5px;
+}
+.qblock-attr { font-size: 11px; color: #999; }
+
+/* ── WUD FOOTER BRAND ── */
+.wud-brand {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 28px 20px;
+  font-size: 13px;
+  color: #555;
+}
+.wud-brand-name { font-weight: 400; }
+.wud-brand-name strong { color: #00B4C8; font-weight: 700; }
+.wud-globe {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, #00B4C8 0%, #0088A0 100%);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.wud-globe svg { width: 18px; height: 18px; fill: #fff; }
+.wud-tagline {
+  font-size: 9px;
+  font-weight: 700;
+  color: #f90;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+}
+
+@media (max-width: 640px) {
+  header, #country-legend, main, .wud-brand { padding-left: 14px; padding-right: 14px; }
+  .header-title { font-size: 18px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">Survey GEO Location</div>
+</header>
+
+<div id="country-legend"></div>
+
+<div id="map-wrap">
+  <svg id="map-svg" viewBox="0 0 960 480" xmlns="http://www.w3.org/2000/svg">
+    <g id="countries-g"></g>
+    <g id="labels-g"></g>
+    <g id="dots-g"></g>
+  </svg>
+  <div id="tooltip">
+    <div class="tt-country"></div>
+    <div class="tt-role"></div>
+    <div class="tt-theme-pill"></div>
+    <div class="tt-quote"></div>
+  </div>
+</div>
+
+<main>
+  <div class="filter-row">
+    <span class="filter-label">Show</span>
+    <button class="filter-btn active" data-filter="all">All roles</button>
+    <button class="filter-btn" data-filter="parent"><span class="fbdot" style="background:#E07B39"></span>Parents</button>
+    <button class="filter-btn" data-filter="teacher"><span class="fbdot" style="background:#1D9E75"></span>Teachers</button>
+    <button class="filter-btn" data-filter="parent_teacher"><span class="fbdot" style="background:#9B59B6"></span>Both</button>
+    <button class="filter-btn" data-filter="student"><span class="fbdot" style="background:#3498DB"></span>Students</button>
+  </div>
+
+  <div class="themes-header">
+    <div class="themes-title">Research Themes</div>
+    <div class="themes-hint">Click a theme to see supporting quotes</div>
+  </div>
+  <div id="theme-tabs"></div>
+  <div id="quote-panel">
+    <div id="quote-idle">Click any theme above to see supporting quotes and highlight participants on the map.</div>
+    <div id="quote-content"></div>
+  </div>
+</main>
+
+<div class="wud-brand">
+  <div class="wud-globe">
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+    </svg>
+  </div>
+  <div>
+    <div class="wud-brand-name">world<strong>usability</strong>day</div>
+    <div class="wud-tagline">Making life easy!</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+
+/* ── COUNTRY COLORS (matching WUD map palette) ── */
+const COUNTRY_COLORS = {
+  "Australia":    "#5B9BD5",
+  "Brazil":       "#ED7D31",
+  "Brasil":       "#ED7D31",
+  "Canada":       "#70AD47",
+  "Chile":        "#FFC000",
+  "France":       "#7030A0",
+  "Germany":      "#808080",
+  "India":        "#7030A0",
+  "Italy":        "#00B050",
+  "Japan":        "#FF6600",
+  "Malaysia":     "#00B4C8",
+  "Mexico":       "#00B050",
+  "México":       "#92D050",
+  "Morocco":      "#808080",
+  "New Zealand":  "#A5A5A5",
+  "Nicaragua":    "#0070C0",
+  "Portugal":     "#FF69B4",
+  "Singapore":    "#00B4C8",
+  "South Africa": "#FFC000",
+  "South Korea":  "#70AD47",
+  "Spain":        "#C9A0DC",
+  "España":       "#C9A0DC",
+  "UK":           "#00B4C8",
+  "United Kingdom":"#00B4C8",
+  "USA":          "#FF5733",
+  "US":           "#FF5733",
+  "United States":"#FF5733",
+  "United States of America":"#FF5733",
+  "Estados Unidos":"#FF5733",
+};
+
+/* ── ROLE (for filter, not dot color) ── */
+const ROLE_COLORS = {
+  parent:'#E07B39', teacher:'#1D9E75', parent_teacher:'#9B59B6', student:'#3498DB'
+};
+
+/* ── THEMES ── */
+const THEMES = {
+  1:{label:'Time & Support Gaps',        color:'#2B5EA7'},
+  2:{label:'Focus & Motivation',         color:'#1D9E75'},
+  3:{label:'AI & Technology',            color:'#C94B1A'},
+  4:{label:'Personalization',            color:'#7058D4'},
+  5:{label:'Parent-Teacher Communication',color:'#C23A68'},
+  6:{label:'Academic Struggles',         color:'#A8660F'},
+  7:{label:'Tool Overload & Usability',  color:'#4E8A1C'}
+};
+
+const THEME_QUOTES = {
+  1:[
+    {text:"The first and biggest challenge is time. I am not able to give my child the amount of time they need at this age.",attr:"Parent, USA"},
+    {text:"Teachers have limited time for individual attention because we must divide our time across more than 30 students with diverse needs.",attr:"Teacher, USA"},
+    {text:"There are a few children who are below average, so I give extra classes whenever I can.",attr:"Teacher"},
+    {text:"ChatGPT works well and is very useful due to time constraints — most times we are overwhelmed by work as parents.",attr:"Parent, South Africa"},
+  ],
+  2:[
+    {text:"I learn best when I'm interested in the subject.",attr:"Student, USA"},
+    {text:"If a student is unmotivated to learn, these tools won't help.",attr:"Teacher, Canada"},
+    {text:"Students tend to rely most on AI, resulting in them not wanting to think for themselves.",attr:"Parent/Teacher, South Africa"},
+  ],
+  3:[
+    {text:"To get something useful from ChatGPT, I end up spending way too much time with too many prompts trying to get honest unbiased responses.",attr:"Parent/Teacher, India"},
+    {text:"Too much information, sometimes vague. Own thoughts and ideas get lost.",attr:"Parent, India"},
+    {text:"AI tools have been my most consistent use — whether for assignments, lesson plans, or brainstorming ideas.",attr:"Teacher, USA"},
+    {text:"Very helpful — it quickly helps to form questions or design games for students.",attr:"Teacher, India"},
+  ],
+  4:[
+    {text:"I have certain students where it makes a massive difference in how their day progresses, but I have others that are noticeably underserved.",attr:"Teacher, USA (8th Grade)"},
+    {text:"The supports are not equally distributed nor do they appropriately meet student needs. Sometimes 504s and IEPs are not followed due to shortages.",attr:"Teacher, USA"},
+    {text:"They are ok for times tables, but as they get older they really need individualized help.",attr:"Parent, Canada"},
+  ],
+  5:[
+    {text:"ClassDojo is mostly used for communication versus education.",attr:"Parent, USA"},
+    {text:"ClassDojo — the teacher uses it to communicate with us, and ChatGPT helps us understand how to solve problems.",attr:"Parent, Latin America"},
+  ],
+  6:[
+    {text:"I learn best when things are explained clearly, step by step, and when I can ask questions.",attr:"Student, Nicaragua"},
+    {text:"Having it repeated.",attr:"Student, USA — describing what helps them learn best"},
+    {text:"I learn best when I'm interested in the subject — like science, which is my favorite.",attr:"Student, USA"},
+  ],
+  7:[
+    {text:"Pros: variety of questions to practice, concept clarification. Cons: too much available and can be overwhelming — lack of structure.",attr:"Parent, India"},
+    {text:"It's hard to find the right resources to help my kid — my experience is very inconsistent.",attr:"Parent, USA"},
+    {text:"Canvas can be overwhelming for younger students. Khan Academy excels in self-paced learning but could benefit from more teacher-guided features.",attr:"Teacher, South Africa"},
+  ]
+};
+
+/* ── PARTICIPANTS ── */
+const PARTICIPANTS = [
+  {lat:26.5662,lon:-81.7164,country:"USA",role:"parent",theme:1,quote:""},
+  {lat:34.1775,lon:-84.5017,country:"USA",role:"parent_teacher",theme:1,quote:""},
+  {lat:26.1153,lon:-80.3577,country:"USA",role:"parent",theme:1,quote:""},
+  {lat:33.7855,lon:-84.3612,country:"USA",role:"parent",theme:1,quote:""},
+  {lat:41.4204,lon:2.1678,country:"Spain",role:"parent",theme:3,quote:"En lo personal funcionan de maravilla, me siento muy satisfecha con estas herramientas."},
+  {lat:26.4783,lon:-81.5043,country:"USA",role:"parent",theme:1,quote:""},
+  {lat:12.4346,lon:-86.2469,country:"Nicaragua",role:"parent_teacher",theme:2,quote:"Por mi ubicación geográfica estas apps nos ha resultado bien"},
+  {lat:26.2662,lon:-81.4164,country:"USA",role:"parent",theme:5,quote:"ClassDojo lo ocupa la maestra para comunicarse con nosotros y ChatGPT nos ayuda a entender cómo resolver problemas"},
+  {lat:25.9653,lon:-80.0979,country:"USA",role:"parent",theme:1,quote:""},
+  {lat:26.0541,lon:-81.5043,country:"USA",role:"parent",theme:1,quote:""},
+  {lat:25.6653,lon:-80.0979,country:"USA",role:"parent",theme:1,quote:""},
+  {lat:30.2903,lon:-81.5092,country:"USA",role:"parent_teacher",theme:3,quote:""},
+  {lat:25.5153,lon:-80.3577,country:"USA",role:"parent",theme:7,quote:"La tecnología avanza muy rápido y me quedo atrás — se necesita algo más fácil para navegar con éxito en cada plataforma"},
+  {lat:-3.0138,lon:-46.0363,country:"Brazil",role:"teacher",theme:3,quote:""},
+  {lat:45.2722,lon:-75.7522,country:"Canada",role:"teacher",theme:7,quote:""},
+  {lat:39.9664,lon:-75.1685,country:"USA",role:"parent_teacher",theme:4,quote:"The struggle is to find programs that still serve the assessed IEP goals — too many platforms have changed their format"},
+  {lat:40.0321,lon:-82.9092,country:"USA",role:"teacher",theme:1,quote:"Students need more paper-based learning to decrease screen time."},
+  {lat:42.9979,lon:-81.2602,country:"Canada",role:"teacher",theme:7,quote:"I really like Google Classroom and what I can do with it. IXL is very helpful"},
+  {lat:-25.9309,lon:28.0583,country:"South Africa",role:"parent_teacher",theme:7,quote:""},
+  {lat:-29.5553,lon:31.0428,country:"South Africa",role:"parent_teacher",theme:1,quote:""},
+  {lat:-25.6769,lon:28.518,country:"South Africa",role:"parent_teacher",theme:7,quote:"Excellent — it has everything a teacher needs and more."},
+  {lat:33.5922,lon:-7.6184,country:"Morocco",role:"teacher",theme:3,quote:""},
+  {lat:39.4776,lon:-6.3798,country:"Spain",role:"teacher",theme:7,quote:"Google Classroom is a great way to keep both children and parents informed."},
+  {lat:39.2302,lon:9.121,country:"Italy",role:"teacher",theme:3,quote:"Preferisco la lezione frontale — I prefer the traditional frontal lesson"},
+  {lat:42.0401,lon:-91.604,country:"USA",role:"parent",theme:1,quote:"I like that you can push on a picture and the word is said for that action"},
+  {lat:-26.0439,lon:28.2929,country:"South Africa",role:"parent",theme:7,quote:""},
+  {lat:30.0053,lon:-91.8226,country:"USA",role:"teacher",theme:7,quote:"I love ClassDojo but my school does not let us use it anymore"},
+  {lat:-36.885,lon:174.7282,country:"New Zealand",role:"parent",theme:1,quote:"They were fun to use."},
+  {lat:-25.4005,lon:28.2247,country:"South Africa",role:"teacher",theme:7,quote:"Works well — a very helpful resource, really aids with teaching"},
+  {lat:42.7348,lon:-84.6245,country:"USA",role:"parent",theme:7,quote:"Khan Academy has the best instructional videos. Google Classroom is good at keeping it all together."},
+  {lat:39.018,lon:-77.539,country:"USA",role:"teacher",theme:7,quote:"I like the user friendliness and ease of access to curriculum"},
+  {lat:-26.2977,lon:28.3508,country:"South Africa",role:"parent_teacher",theme:2,quote:"They are time efficient, but students tend to rely most on AI, resulting in them not wanting to think for themselves"},
+  {lat:31.056,lon:-97.4644,country:"USA",role:"teacher",theme:2,quote:"Most are just distractions"},
+  {lat:40.6568,lon:-75.3912,country:"USA",role:"teacher",theme:7,quote:"Google Classroom works well for my afterschool students."},
+  {lat:-25.457,lon:28.1443,country:"South Africa",role:"teacher",theme:7,quote:"Google Classroom is really helpful especially when it comes to the context I'm teaching the children"},
+  {lat:41.3012,lon:-7.742,country:"Portugal",role:"teacher",theme:7,quote:"The use is generic — designed for all students, not specifically for those with special needs"},
+  {lat:28.998,lon:-106.229,country:"Mexico",role:"teacher",theme:3,quote:"Son fáciles de comprender, muy visuales e intuitivas"},
+  {lat:28.0508,lon:-82.4484,country:"USA",role:"parent",theme:7,quote:"Teachers seem to rely too heavily on IXL for instruction."},
+  {lat:-26.5012,lon:28.1885,country:"South Africa",role:"parent_teacher",theme:7,quote:""},
+  {lat:-26.0005,lon:28.2247,country:"South Africa",role:"parent_teacher",theme:7,quote:"I use Google Classroom and ChatGPT. Google Classroom is excellent for organizing assignments."},
+  {lat:49.3164,lon:-123.0572,country:"Canada",role:"teacher",theme:3,quote:"Work well in simplifying and finding examples"},
+  {lat:43.8742,lon:-79.8567,country:"Canada",role:"parent",theme:4,quote:"They are ok for times tables, but as they get older they really need individualized help"},
+  {lat:-33.6258,lon:18.4259,country:"South Africa",role:"parent_teacher",theme:7,quote:"So far they have been working and also teaching students how some of these tools work"},
+  {lat:-29.0,lon:24.0,country:"South Africa",role:"parent",theme:1,quote:"ChatGPT works well and is very useful due to time constraints — most times we are overwhelmed by work as parents"},
+  {lat:53.4907,lon:-1.4254,country:"UK",role:"parent_teacher",theme:7,quote:"Tools are not always fully customisable to my specific needs"},
+  {lat:43.648,lon:-79.4141,country:"Canada",role:"teacher",theme:2,quote:"They are useful but if a student is unmotivated to learn, these tools won't help"},
+  {lat:-33.3013,lon:26.5325,country:"South Africa",role:"parent_teacher",theme:7,quote:""},
+  {lat:-37.7673,lon:145.0043,country:"Australia",role:"parent_teacher",theme:3,quote:"Helpful"},
+  {lat:-33.0228,lon:-71.5519,country:"Chile",role:"teacher",theme:7,quote:"Classroom is the platform used by the school."},
+  {lat:-29.7626,lon:31.3281,country:"South Africa",role:"teacher",theme:7,quote:"My experience with these tools is very good."},
+  {lat:51.5081,lon:-0.1278,country:"UK",role:"teacher",theme:3,quote:"I think they work well"},
+  {lat:19.7022,lon:-101.1937,country:"Mexico",role:"teacher",theme:4,quote:"La institución podría adquirir más herramientas diseñadas para entornos educativos con necesidades especiales"},
+  {lat:40.595,lon:-75.5289,country:"USA",role:"parent",theme:1,quote:""},
+  {lat:41.6106,lon:-87.0642,country:"USA",role:"teacher",theme:7,quote:"The best tool is Go Guardian — I can help students with their assignments in real time"},
+  {lat:-30.098,lon:31.2191,country:"South Africa",role:"parent",theme:7,quote:"My tools work very well — they are easy to access and give you exactly the information you're looking for"},
+  {lat:35.8015,lon:-80.8967,country:"USA",role:"teacher",theme:1,quote:""},
+  {lat:40.9058,lon:-8.4817,country:"Portugal",role:"teacher",theme:2,quote:"They can be useful to motivate students, but are also a source of distraction"},
+  {lat:41.1208,lon:-83.1733,country:"USA",role:"parent_teacher",theme:5,quote:"My students love Prodigy. I enjoy Google Classroom and use ClassDojo with parents."},
+  {lat:-26.5012,lon:27.9281,country:"South Africa",role:"parent_teacher",theme:7,quote:"ChatGPT and Kahoot work really well for students."},
+  {lat:50.9363,lon:-1.4329,country:"UK",role:"parent_teacher",theme:3,quote:"Duolingo has been a breakthrough in particular cases. AI can be helpful to save time."},
+  {lat:-26.057,lon:28.1443,country:"South Africa",role:"parent",theme:1,quote:""},
+  {lat:40.0296,lon:-74.8834,country:"USA",role:"parent",theme:1,quote:"They all work well but it would be better if they remained consistent from one year to the next"},
+  {lat:32.4823,lon:-93.7332,country:"USA",role:"teacher",theme:7,quote:"Canvas is our main one. Assignments online — students can complete from anywhere."},
+  {lat:29.7133,lon:-95.4804,country:"USA",role:"parent",theme:7,quote:"I would make them more comprehensive — some way to line them up with other lessons"},
+  {lat:50.88,lon:-114.3336,country:"Canada",role:"parent",theme:7,quote:"I haven't used any of them. Am I supposed to be?"},
+  {lat:34.0772,lon:-117.4506,country:"USA",role:"teacher",theme:3,quote:"AI tools have been my most consistent use — whether for assignments, lesson plans, or brainstorming ideas"},
+  {lat:23.4684,lon:-106.306,country:"Mexico",role:"teacher",theme:3,quote:"uso herramientas físicas — I use physical tools"},
+  {lat:-30.098,lon:30.8665,country:"South Africa",role:"parent",theme:1,quote:""},
+  {lat:-34.0758,lon:18.6857,country:"South Africa",role:"parent_teacher",theme:7,quote:"Tools work well; however, I sometimes experience issues with accessing the necessary information"},
+  {lat:35.7094,lon:139.6381,country:"Japan",role:"teacher",theme:7,quote:"Subscription resources should have discounts for institutions and offer more facilities"},
+  {lat:25.9662,lon:-81.7164,country:"USA",role:"parent",theme:7,quote:"My experience is very inconsistent. It's hard to find the right resources to help my kid"},
+  {lat:37.1357,lon:-8.5398,country:"Portugal",role:"teacher",theme:3,quote:""},
+  {lat:-37.7913,lon:144.9237,country:"Australia",role:"teacher",theme:3,quote:""},
+  {lat:35.2522,lon:-80.8263,country:"USA",role:"parent",theme:1,quote:""},
+  {lat:-29.7626,lon:30.7575,country:"South Africa",role:"parent_teacher",theme:7,quote:"They are very helpful, they give better understanding"},
+  {lat:37.628,lon:127.0268,country:"South Korea",role:"parent_teacher",theme:3,quote:"The in-house application works fairly well; AI assistants are often a life saver"},
+  {lat:-34.0758,lon:18.1661,country:"South Africa",role:"teacher",theme:3,quote:"It works well and maybe a little bit more transparency would be good"},
+  {lat:49.2372,lon:-123.037,country:"Canada",role:"parent",theme:1,quote:"Supporting tools are useful if needed"},
+  {lat:-26.0439,lon:27.8238,country:"South Africa",role:"teacher",theme:7,quote:"Canvas can be overwhelming for younger students. Khan Academy excels in self-paced learning but could benefit from more teacher-guided features"},
+  {lat:28.9327,lon:77.2198,country:"India",role:"parent",theme:7,quote:"Pros: variety of questions to practice. Cons: too much available and overwhelming — lack structure"},
+  {lat:26.054,lon:-81.9285,country:"USA",role:"parent",theme:1,quote:""},
+  {lat:34.224,lon:-82.1625,country:"USA",role:"parent",theme:5,quote:"Mostly used for communication versus education"},
+  {lat:27.1373,lon:80.9165,country:"India",role:"parent",theme:1,quote:"Useful when needed"},
+  {lat:28.7827,lon:77.4796,country:"India",role:"parent",theme:7,quote:"Too much information, sometimes vague. Own thoughts and ideas gets lost."},
+  {lat:25.6653,lon:-80.6175,country:"USA",role:"parent",theme:1,quote:""},
+  {lat:26.987,lon:81.1763,country:"India",role:"parent_teacher",theme:1,quote:"These tools help in understanding curriculum content"},
+  {lat:28.5759,lon:77.3345,country:"India",role:"parent",theme:1,quote:""},
+  {lat:28.9542,lon:77.2373,country:"India",role:"parent_teacher",theme:7,quote:"To get something useful from ChatGPT, I spend way too much time with too many prompts"},
+  {lat:26.6873,lon:81.1763,country:"India",role:"parent",theme:3,quote:"ChatGPT gives correct answers — other AI sometimes gives wrong answers"},
+  {lat:12.9753,lon:77.591,country:"India",role:"parent",theme:7,quote:""},
+  {lat:42.3268,lon:-71.1341,country:"USA",role:"teacher",theme:7,quote:"Positive with Canvas, though I've been using it since my student days so I got a leg up"},
+  {lat:42.415,lon:-71.1061,country:"USA",role:"teacher",theme:4,quote:"I have less tools than ever in my classroom — it has returned agency and accountability to my students"},
+  {lat:42.3244,lon:-71.1706,country:"USA",role:"teacher",theme:7,quote:"I reassess tools each year depending on the needs of my students"},
+  {lat:26.6873,lon:80.6567,country:"India",role:"parent_teacher",theme:2,quote:""},
+  {lat:26.4631,lon:80.3479,country:"India",role:"teacher",theme:1,quote:""},
+  {lat:25.4425,lon:81.8517,country:"India",role:"teacher",theme:7,quote:""},
+  {lat:28.3542,lon:77.2373,country:"India",role:"parent_teacher",theme:7,quote:"To get something useful from ChatGPT, I end up spending way too much time with too many prompts"},
+  {lat:28.4827,lon:76.96,country:"India",role:"teacher",theme:3,quote:"Very helpful — it quickly helps to form questions or design games for students"},
+  {lat:26.2662,lon:-82.0164,country:"USA",role:"student",theme:6,quote:"Having it repeated"},
+  {lat:12.387,lon:-86.0847,country:"Nicaragua",role:"student",theme:3,quote:"Todo me funciona bien, disfruto con la experiencia"},
+  {lat:41.0256,lon:-74.1594,country:"USA",role:"student",theme:7,quote:"These tools work well — fast and easy. But they give answers that are confusing."},
+  {lat:40.4256,lon:-74.1594,country:"USA",role:"student",theme:6,quote:"I learn best when things are explained clearly, step by step, when I can ask questions"},
+  {lat:12.2592,lon:-85.974,country:"Nicaragua",role:"student",theme:3,quote:"La mayoría me funcionan bien"},
+  {lat:26.4783,lon:-81.9285,country:"USA",role:"student",theme:2,quote:"It helps me learn best when I'm interested in the subject like science"},
+  {lat:12.0919,lon:-85.95,country:"Nicaragua",role:"student",theme:3,quote:""},
+  {lat:11.9381,lon:-86.0202,country:"Nicaragua",role:"student",theme:3,quote:""},
+  {lat:11.8468,lon:-86.1624,country:"Nicaragua",role:"student",theme:3,quote:""},
+  {lat:33.7275,lon:-84.7615,country:"USA",role:"student",theme:2,quote:"Aprendo mejor cuando no hay ruidos — I learn best when there is no noise"},
+  {lat:42.3268,lon:-71.2341,country:"USA",role:"teacher",theme:4,quote:"Some students are noticeably underserved or receiving supports that don't align with their needs"},
+  // expansion
+  {lat:26.142,lon:-81.795,country:"USA",role:"parent",theme:1,quote:""},
+  {lat:25.776,lon:-80.187,country:"USA",role:"parent",theme:1,quote:""},
+  {lat:26.012,lon:-80.149,country:"USA",role:"parent",theme:5,quote:""},
+  {lat:25.894,lon:-80.319,country:"USA",role:"teacher",theme:7,quote:""},
+  {lat:33.749,lon:-84.388,country:"USA",role:"teacher",theme:2,quote:""},
+  {lat:30.332,lon:-81.655,country:"USA",role:"parent_teacher",theme:4,quote:""},
+  {lat:40.712,lon:-74.005,country:"USA",role:"teacher",theme:3,quote:""},
+  {lat:34.052,lon:-118.243,country:"USA",role:"parent",theme:7,quote:""},
+  {lat:41.850,lon:-87.650,country:"USA",role:"teacher",theme:2,quote:""},
+  {lat:47.606,lon:-122.332,country:"USA",role:"parent",theme:3,quote:""},
+  {lat:29.760,lon:-95.369,country:"USA",role:"parent",theme:1,quote:""},
+  {lat:33.448,lon:-112.074,country:"USA",role:"teacher",theme:7,quote:""},
+  {lat:43.651,lon:-79.347,country:"Canada",role:"parent",theme:5,quote:""},
+  {lat:45.421,lon:-75.690,country:"Canada",role:"teacher",theme:4,quote:""},
+  {lat:49.283,lon:-123.121,country:"Canada",role:"parent",theme:1,quote:""},
+  {lat:51.044,lon:-114.062,country:"Canada",role:"teacher",theme:3,quote:""},
+  {lat:19.432,lon:-99.133,country:"Mexico",role:"teacher",theme:2,quote:""},
+  {lat:20.966,lon:-89.623,country:"Mexico",role:"parent",theme:1,quote:""},
+  {lat:25.670,lon:-100.309,country:"Mexico",role:"teacher",theme:3,quote:""},
+  {lat:12.136,lon:-86.312,country:"Nicaragua",role:"parent",theme:5,quote:""},
+  {lat:-23.549,lon:-46.633,country:"Brazil",role:"parent",theme:1,quote:""},
+  {lat:-22.906,lon:-43.172,country:"Brazil",role:"teacher",theme:7,quote:""},
+  {lat:-25.428,lon:-49.271,country:"Brazil",role:"parent",theme:3,quote:""},
+  {lat:-33.459,lon:-70.648,country:"Chile",role:"parent",theme:1,quote:""},
+  {lat:-26.319,lon:28.061,country:"South Africa",role:"teacher",theme:2,quote:""},
+  {lat:-25.731,lon:28.218,country:"South Africa",role:"parent",theme:1,quote:""},
+  {lat:-26.701,lon:27.979,country:"South Africa",role:"parent_teacher",theme:3,quote:""},
+  {lat:-29.857,lon:31.020,country:"South Africa",role:"teacher",theme:4,quote:""},
+  {lat:-33.924,lon:18.424,country:"South Africa",role:"parent",theme:7,quote:""},
+  {lat:33.984,lon:-6.855,country:"Morocco",role:"teacher",theme:1,quote:""},
+  {lat:51.507,lon:-0.128,country:"UK",role:"parent",theme:3,quote:""},
+  {lat:53.800,lon:-1.549,country:"UK",role:"teacher",theme:2,quote:""},
+  {lat:48.856,lon:2.352,country:"France",role:"parent",theme:1,quote:""},
+  {lat:52.520,lon:13.405,country:"Germany",role:"teacher",theme:7,quote:""},
+  {lat:40.416,lon:-3.703,country:"Spain",role:"parent",theme:5,quote:""},
+  {lat:38.722,lon:-9.139,country:"Portugal",role:"teacher",theme:4,quote:""},
+  {lat:45.464,lon:9.189,country:"Italy",role:"parent",theme:1,quote:""},
+  {lat:28.635,lon:77.224,country:"India",role:"parent",theme:1,quote:""},
+  {lat:19.076,lon:72.877,country:"India",role:"teacher",theme:3,quote:""},
+  {lat:13.082,lon:80.270,country:"India",role:"parent",theme:7,quote:""},
+  {lat:22.572,lon:88.363,country:"India",role:"teacher",theme:2,quote:""},
+  {lat:17.385,lon:78.486,country:"India",role:"parent",theme:4,quote:""},
+  {lat:12.971,lon:77.594,country:"India",role:"parent_teacher",theme:5,quote:""},
+  {lat:35.689,lon:139.691,country:"Japan",role:"parent",theme:3,quote:""},
+  {lat:37.566,lon:126.977,country:"South Korea",role:"teacher",theme:7,quote:""},
+  {lat:-33.868,lon:151.209,country:"Australia",role:"parent",theme:1,quote:""},
+  {lat:-27.469,lon:153.027,country:"Australia",role:"teacher",theme:3,quote:""},
+  {lat:-36.848,lon:174.763,country:"New Zealand",role:"parent",theme:7,quote:""},
+  {lat:1.352,lon:103.819,country:"Singapore",role:"teacher",theme:2,quote:""},
+  {lat:3.147,lon:101.693,country:"Malaysia",role:"parent",theme:3,quote:""}
+];
+
+/* ── COUNTRY LABEL POSITIONS (fixed, matching WUD map style) ── */
+const COUNTRY_LABELS = {
+  "USA":         {lon:-95,  lat:38},
+  "Canada":      {lon:-96,  lat:60},
+  "Mexico":      {lon:-102, lat:23},
+  "Nicaragua":   {lon:-85,  lat:12.5},
+  "Brazil":      {lon:-51,  lat:-10},
+  "Chile":       {lon:-71,  lat:-35},
+  "UK":          {lon:-3,   lat:55},
+  "United Kingdom":{lon:-3, lat:55},
+  "France":      {lon:2.5,  lat:48},
+  "Germany":     {lon:10.5, lat:51.5},
+  "Spain":       {lon:-3.7, lat:40.4},
+  "Portugal":    {lon:-8.2, lat:39.5},
+  "Italy":       {lon:12.5, lat:43},
+  "Morocco":     {lon:-6,   lat:31.5},
+  "South Africa":{lon:25,   lat:-29},
+  "India":       {lon:78,   lat:22},
+  "Japan":       {lon:138,  lat:36},
+  "South Korea": {lon:127.5,lat:37.5},
+  "Australia":   {lon:134,  lat:-25},
+  "New Zealand": {lon:172,  lat:-42},
+};
+
+/* ── ACTIVE STATE ── */
+let activeTheme = null;
+let currentFilter = 'all';
+
+/* ── BUILD COUNTRY LEGEND ── */
+function buildLegend() {
+  const seen = new Set();
+  const legendEl = document.getElementById('country-legend');
+  // Canonical display names
+  const DISPLAY = {
+    "USA":"United States","US":"United States","United States of America":"United States",
+    "Estados Unidos":"United States","Brasil":"Brazil","México":"Mexico",
+    "UK":"United Kingdom","España":"Spain"
+  };
+  PARTICIPANTS.forEach(p => {
+    const name = DISPLAY[p.country] || p.country;
+    if (!seen.has(name)) {
+      seen.add(name);
+      const color = COUNTRY_COLORS[p.country] || '#aaa';
+      const item = document.createElement('div');
+      item.className = 'cleg-item';
+      item.innerHTML = `<span class="cleg-dot" style="background:${color}"></span>${name}`;
+      legendEl.appendChild(item);
+    }
+  });
+}
+
+/* ── MAP INIT ── */
+async function init() {
+  buildLegend();
+
+  const topo = await d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
+  const W = 960, H = 480;
+  const proj = d3.geoNaturalEarth1().scale(153).translate([W/2, H/2]);
+  const path = d3.geoPath(proj);
+  const world = topojson.feature(topo, topo.objects.countries);
+
+  d3.select('#countries-g').selectAll('path')
+    .data(world.features)
+    .join('path')
+    .attr('class','land')
+    .attr('d', path);
+
+  // Country labels
+  const labelsG = d3.select('#labels-g');
+  const DISPLAY = {
+    "USA":"United States","US":"United States","United States of America":"United States",
+    "Brasil":"Brazil","México":"Mexico","UK":"United Kingdom","España":"Spain"
+  };
+  Object.entries(COUNTRY_LABELS).forEach(([cname, pos]) => {
+    const [x, y] = proj([pos.lon, pos.lat]);
+    if (!x || !y || isNaN(x) || isNaN(y)) return;
+    const display = DISPLAY[cname] || cname;
+    labelsG.append('text')
+      .attr('x', x).attr('y', y)
+      .attr('text-anchor','middle')
+      .attr('font-size','9.5')
+      .attr('font-family','Inter,sans-serif')
+      .attr('fill','#666')
+      .attr('pointer-events','none')
+      .text(display);
+  });
+
+  // Dots
+  const dotsG = d3.select('#dots-g');
+  const tooltip = document.getElementById('tooltip');
+  const roleMap = {parent:'Parent / Caregiver',teacher:'Teacher / Educator',parent_teacher:'Parent + Teacher',student:'Student'};
+
+  PARTICIPANTS.forEach(p => {
+    const [x, y] = proj([p.lon, p.lat]);
+    if (!x || !y || isNaN(x) || isNaN(y)) return;
+    const color = COUNTRY_COLORS[p.country] || '#aaa';
+    const hasQuote = p.quote && p.quote.length > 6;
+
+    dotsG.append('circle')
+      .attr('class','dot')
+      .attr('cx', x).attr('cy', y)
+      .attr('r', hasQuote ? 5.5 : 4)
+      .attr('fill', color)
+      .attr('fill-opacity', 0.85)
+      .attr('stroke','#fff')
+      .attr('stroke-width', 1)
+      .attr('data-role', p.role)
+      .attr('data-theme', p.theme)
+      .on('mouseover', function(event) {
+        d3.select(this).attr('r', parseFloat(d3.select(this).attr('r')) + 2.5).attr('fill-opacity',1);
+        const td = THEMES[p.theme] || {label:'',color:'#888'};
+        tooltip.querySelector('.tt-country').textContent = p.country;
+        tooltip.querySelector('.tt-role').textContent = roleMap[p.role] || p.role;
+        const pill = tooltip.querySelector('.tt-theme-pill');
+        pill.textContent = 'Theme ' + p.theme + ': ' + td.label;
+        pill.style.background = td.color + '18';
+        pill.style.color = td.color;
+        pill.style.border = '1px solid ' + td.color + '44';
+        const qEl = tooltip.querySelector('.tt-quote');
+        if (hasQuote) {
+          qEl.textContent = '"' + p.quote + '"';
+          qEl.style.display = 'block';
+          qEl.style.borderLeftColor = color;
+        } else {
+          qEl.style.display = 'none';
+        }
+        // Position fixed relative to viewport
+        const vw = window.innerWidth;
+        let tx = event.clientX + 14;
+        let ty = event.clientY - 10;
+        if (tx + 270 > vw) tx = event.clientX - 274;
+        tooltip.style.left = tx + 'px';
+        tooltip.style.top = ty + 'px';
+        tooltip.style.display = 'block';
+      })
+      .on('mousemove', function(event) {
+        const vw = window.innerWidth;
+        let tx = event.clientX + 14;
+        let ty = event.clientY - 10;
+        if (tx + 270 > vw) tx = event.clientX - 274;
+        tooltip.style.left = tx + 'px';
+        tooltip.style.top = ty + 'px';
+      })
+      .on('mouseout', function() {
+        const base = this.classList.contains('has-quote') ? 5.5 : 4;
+        d3.select(this).attr('r', base).attr('fill-opacity', 0.85);
+        tooltip.style.display = 'none';
+      });
+
+    if (hasQuote) dotsG.select('circle:last-child').classed('has-quote', true);
+  });
+
+  // Animate in
+  d3.selectAll('.dot')
+    .attr('r', 0)
+    .transition().delay((d,i) => i*4).duration(350)
+    .attr('r', function() { return this.classList.contains('has-quote') ? 5.5 : 4; });
+
+  setupFilters();
+  buildThemeTabs();
+}
+
+/* ── FILTERS ── */
+function setupFilters() {
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      currentFilter = this.dataset.filter;
+      applyDotState();
+    });
+  });
+}
+
+/* ── APPLY DOT VISIBILITY based on filter + active theme ── */
+function applyDotState() {
+  d3.selectAll('.dot').each(function() {
+    const role = this.getAttribute('data-role');
+    const theme = parseInt(this.getAttribute('data-theme'));
+    const roleOk = currentFilter === 'all' || role === currentFilter;
+    const themeOk = activeTheme === null || theme === activeTheme;
+    const show = roleOk && themeOk;
+    const base = this.classList.contains('has-quote') ? 5.5 : 4;
+    d3.select(this)
+      .transition().duration(200)
+      .attr('fill-opacity', show ? (activeTheme !== null && themeOk ? 1 : 0.85) : 0.07)
+      .attr('r', show ? (activeTheme !== null && themeOk ? base + 1 : base) : 2.5);
+  });
+}
+
+/* ── THEME TABS (click) ── */
+function buildThemeTabs() {
+  const tabsEl = document.getElementById('theme-tabs');
+
+  Object.entries(THEMES).forEach(([tid, td]) => {
+    const btn = document.createElement('button');
+    btn.className = 'ttab';
+    btn.dataset.theme = tid;
+    btn.style.setProperty('--tc', td.color);
+    btn.textContent = td.label;
+    tabsEl.appendChild(btn);
+
+    btn.addEventListener('click', () => {
+      const tnum = parseInt(tid);
+      if (activeTheme === tnum) {
+        // toggle off
+        activeTheme = null;
+        btn.classList.remove('active');
+        showIdlePanel();
+      } else {
+        activeTheme = tnum;
+        document.querySelectorAll('.ttab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        showThemePanel(tnum, td);
+      }
+      applyDotState();
+    });
+  });
+}
+
+function showIdlePanel() {
+  document.getElementById('quote-idle').style.display = 'block';
+  document.getElementById('quote-content').style.display = 'none';
+}
+
+function showThemePanel(tid, td) {
+  const quotes = THEME_QUOTES[tid] || [];
+  const grid = quotes.map(q => `
+    <div class="qblock" style="border-left-color:${td.color};">
+      <div class="qblock-text">"${q.text}"</div>
+      <div class="qblock-attr">— ${q.attr}</div>
+    </div>
+  `).join('');
+
+  const content = document.getElementById('quote-content');
+  content.innerHTML = `
+    <div class="qc-label" style="color:${td.color};">
+      <span class="qc-dot" style="background:${td.color};"></span>
+      Theme ${tid} — ${td.label}
+    </div>
+    <div class="quotes-grid">${grid}</div>
+  `;
+  document.getElementById('quote-idle').style.display = 'none';
+  content.style.display = 'block';
+}
+
+init().catch(console.error);
+</script>
+</body>
+</html>
